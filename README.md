@@ -8,11 +8,58 @@
 
 ## セットアップ
 
+### 1. APIキーの取得
+- Anthropic: https://console.anthropic.com/ でAPIキーを発行
+- OpenAI: https://platform.openai.com/ でAPIキーを発行
+
+### 2. Firebaseプロジェクトの準備
+1. https://console.firebase.google.com/ でプロジェクトを新規作成（既存の `ai-rondan` 用プロジェクトを
+   流用してもよい。Firestoreのコレクション名が `researchSessions` で分かれているため衝突しない）
+2. 「Authentication」→「Sign-in method」で **匿名（Anonymous）** を有効化
+3. 「Firestore Database」を作成（本番モードでよい。ルールは後述の `firestore.rules` を使う）
+4. 「プロジェクトの設定」→「マイアプリ」でウェブアプリを追加し、`apiKey` / `authDomain` /
+   `projectId` / `appId` を控える
+
+### 3. セキュリティルール・インデックスの反映
+このリポジトリには `firestore.rules`（匿名認証のUIDと一致するデータのみ読み書き許可）と
+`firestore.indexes.json`（一覧・タグ検索用の複合インデックス）を同梱している。Firebase CLIで反映する:
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase deploy --only firestore --project <あなたのFirebaseプロジェクトID>
+```
+
+CLIを使わない場合は、Firestoreコンソールの「ルール」タブに `firestore.rules` の内容を貼り付け、
+「インデックス」タブで `firestore.indexes.json` と同じ複合インデックスを手動作成してもよい
+（タグ検索を試したときに Firestore がインデックス作成用リンクをエラーメッセージに出すので、
+それをクリックして作成する方法が一番簡単）。
+
+### 4. 環境変数の設定
+
 ```bash
 npm install
-cp .env.local.example .env.local  # 各種APIキー・Firebase設定を記入
+cp .env.local.example .env.local
+```
+
+`.env.local` に以下を記入:
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+OPENAI_API_KEY=sk-...
+NEXT_PUBLIC_FIREBASE_API_KEY=...
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=xxxx.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=xxxx
+NEXT_PUBLIC_FIREBASE_APP_ID=...
+```
+
+### 5. 起動
+
+```bash
 npm run dev
 ```
+
+`http://localhost:3000` を開く。`.env.local` は `.gitignore` 済みなのでコミットされない。
 
 ## トークン節約設計（最重要要件）
 
