@@ -1,1 +1,80 @@
-# aikeiba
+# 競馬研究所（Keiba Lab）
+
+クロちゃん（Claude）・チャーリー（GPT）・浩之さんの3者が、血統・ラップ指数・コース傾向など競馬に関する
+テーマを継続的に議論する研究所アプリ。`ai-rondan` の会議モード（人間が割り込み発言できる進行）を土台に、
+議論が長期間・複数回続いてもAPIコストが膨らまないトークン節約設計を組み込んでいる。
+
+詳細仕様は [`keiba-lab-spec.md`](./keiba-lab-spec.md) を参照。
+
+## セットアップ
+
+### 1. APIキーの取得
+- Anthropic: https://console.anthropic.com/ でAPIキーを発行
+- OpenAI: https://platform.openai.com/ でAPIキーを発行
+
+### 2. Firebaseプロジェクトの準備
+1. https://console.firebase.google.com/ でプロジェクトを新規作成（既存の `ai-rondan` 用プロジェクトを
+   流用してもよい。Firestoreのコレクション名が `researchSessions` で分かれているため衝突しない）
+2. 「Authentication」→「Sign-in method」で **匿名（Anonymous）** を有効化
+3. 「Firestore Database」を作成（本番モードでよい。ルールは後述の `firestore.rules` を使う）
+4. 「プロジェクトの設定」→「マイアプリ」でウェブアプリを追加し、`apiKey` / `authDomain` /
+   `projectId` / `appId` を控える
+
+### 3. セキュリティルール・インデックスの反映
+このリポジトリには `firestore.rules`（匿名認証のUIDと一致するデータのみ読み書き許可）と
+`firestore.indexes.json`（一覧・タグ検索用の複合インデックス）を同梱している。Firebase CLIで反映する:
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase deploy --only firestore --project <あなたのFirebaseプロジェクトID>
+```
+
+CLIを使わない場合は、Firestoreコンソールの「ルール」タブに `firestore.rules` の内容を貼り付け、
+「インデックス」タブで `firestore.indexes.json` と同じ複合インデックスを手動作成してもよい
+（タグ検索を試したときに Firestore がインデックス作成用リンクをエラーメッセージに出すので、
+それをクリックして作成する方法が一番簡単）。
+
+### 4. 環境変数の設定
+
+```bash
+npm install
+cp .env.local.example .env.local
+```
+
+`.env.local` に以下を記入:
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+OPENAI_API_KEY=sk-...
+NEXT_PUBLIC_FIREBASE_API_KEY=...
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=xxxx.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=xxxx
+NEXT_PUBLIC_FIREBASE_APP_ID=...
+```
+
+### 5. 起動
+
+```bash
+npm run dev
+```
+
+`http://localhost:3000` を開く。`.env.local` は `.gitignore` 済みなのでコミットされない。
+
+## トークン節約設計（最重要要件）
+
+- **自動要約・圧縮**：1セッション内で発言数が20を超えると、会話ログを「決定事項／保留事項／重要な気づき」に
+  自動圧縮し、以後のAPI呼び出しはこの要約＋直近5発言のみを前提に送る。
+- **セッションを跨いだ知見の引き継ぎ**：新しい研究会を始める際は、議題から抽出したタグでFirestoreを検索し、
+  過去セッションの要約のみ（全文は含めない）を「これまでの研究所の知見」として画面表示・前提知識に使う。
+- **長時間セッションの区切り提案**：発言数が40を超えるとバナーで区切りを提案し、要約を引き継いだ状態で
+  新しい議題の研究会を開始できる。
+- **生ログの保持**：要約で圧縮された生の発言も `researchSessions/{id}/fullLog` サブコレクションに
+  そのまま保持し、失われない。
+
+## 主な構成
+
+- `app/api/research/*` — 発言生成・要約・セッション終了・関連タグ抽出のAPIルート
+- `lib/research.ts` — 要約・タグ抽出などトークン節約設計の中核ロジック（claude-sonnet-5使用）
+- `lib/firebase.ts` — Firestore（`researchSessions` コレクション）への保存・検索
+- `components/` — Apple風ミニマルUIのコンポーネント一式
