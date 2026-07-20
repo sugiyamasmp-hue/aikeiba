@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { extractTextFromFile, UnsupportedFileTypeError } from '@/lib/fileExtract';
+import { extractTextFromFile, truncateSafely, UnsupportedFileTypeError } from '@/lib/fileExtract';
 import { MAX_ATTACHED_DOCUMENT_CHARS } from '@/lib/types';
 
 const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15MB
@@ -29,8 +29,8 @@ export async function POST(req: NextRequest) {
     }
 
     // runningSummary/relatedKnowledge同様、毎ターンAPIに乗せ続けるため上限で切り詰める。
-    const truncated = trimmed.length > MAX_ATTACHED_DOCUMENT_CHARS;
-    const finalText = truncated ? trimmed.slice(0, MAX_ATTACHED_DOCUMENT_CHARS) : trimmed;
+    // サロゲートペアの途中で切らないtruncateSafelyを使い、壊れた文字列を生成しないようにする。
+    const { text: finalText, truncated } = truncateSafely(trimmed, MAX_ATTACHED_DOCUMENT_CHARS);
 
     return NextResponse.json({
       fileName: file.name,
