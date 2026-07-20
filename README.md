@@ -61,6 +61,49 @@ npm run dev
 
 `http://localhost:3000` を開く。`.env.local` は `.gitignore` 済みなのでコミットされない。
 
+## Firebase環境変数チェックリスト（Vercelデプロイ用）
+
+`auth/invalid-api-key` などFirebase接続エラーが出た場合は、まずここを確認する。
+コード側（`lib/firebase.ts`）が実際に参照している環境変数は以下の4つのみ：
+
+| 環境変数名 | Firebaseコンソールでの取得場所 |
+| --- | --- |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | プロジェクトの設定（歯車アイコン）→「全般」タブ→「マイアプリ」→対象のウェブアプリ→ `apiKey` |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | 同上 → `authDomain`（`xxxx.firebaseapp.com` の形式） |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | 同上 → `projectId`（プロジェクトの設定の一番上にも表示される） |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | 同上 → `appId`（`1:xxxx:web:xxxx` の形式） |
+
+Firebaseコンソールでは「プロジェクトの設定」→「全般」タブを下にスクロールし、「マイアプリ」の
+ウェブアプリを選ぶと、`SDK の設定と構成` の「構成」表示でこれらの値がまとめて見られる。
+
+### Vercel側の設定でよくある間違い
+
+Vercelプロジェクトの `Settings → Environment Variables` で以下を確認する：
+
+1. **変数名のスペルミス**：`NEXT_PUBLIC_FIREBASE_API_KEY` のように、上記の表と1文字違わず一致しているか
+   （大文字・小文字、アンダースコアの位置も含む）
+2. **`NEXT_PUBLIC_` プレフィックスの付け忘れ**：このプレフィックスがないとブラウザ側（クライアント）の
+   コードから値を読めず、`initializeApp` に `undefined` が渡って `auth/invalid-api-key` になる
+3. **値の前後に余計な文字が混入していないか**：Firebaseコンソールからコピペする際に、ダブルクォート
+   （`"..."`）や改行・半角スペースが値の前後に紛れ込んでいないか
+4. **登録先の環境（Production / Preview / Development）**：今アクセスしているURLに対応する環境に
+   変数が登録されているか
+   - `aikeiba-delta.vercel.app` のような `<プロジェクト名>-<ランダムな単語>.vercel.app` は
+     Vercelの **Production** デプロイのドメイン
+   - ブランチ名やコミットハッシュが付いたURL（例: `aikeiba-git-branch-xxx.vercel.app`）は
+     **Preview** 環境
+   - 環境変数はProduction / Preview / Developmentごとに別々に登録できるため、必要な環境に
+     チェックが入っているか確認する
+5. **4つとも同じFirebaseプロジェクトの値になっているか**：`ai-rondan` など別プロジェクトの値が
+   混ざっていないか（`projectId` と `authDomain` のプロジェクトIDが一致しているかで確認できる）
+
+### 環境変数を変更したら
+
+Vercelの環境変数は **保存しただけでは既存のデプロイには反映されない**。値を追加・修正したら、
+Vercelダッシュボードの「Deployments」タブから最新のデプロイの「…」メニュー→
+「Redeploy」を実行する（キャッシュを使わず再ビルドされるよう "Use existing Build Cache" は
+チェックを外すのが確実）。再デプロイが完了してから、対象のURLで動作確認する。
+
 ## トークン節約設計（最重要要件）
 
 - **自動要約・圧縮**：1セッション内で発言数が20を超えると、会話ログを「決定事項／保留事項／重要な気づき」に
