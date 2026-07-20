@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { getAuth, signInAnonymously, onAuthStateChanged, type Auth } from 'firebase/auth';
 import type { DebateTurn, RelatedSummary, ResearchSession } from '@/lib/types';
+import { sanitizeDeep } from '@/lib/textSanitize';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -65,7 +66,8 @@ const FULL_LOG_SUBCOLLECTION = 'fullLog';
 export async function saveResearchSession(session: ResearchSession): Promise<void> {
   const uid = await ensureAnonymousAuth();
   // ownerUid はFirestoreセキュリティルールでの本人判定用に付与する（ResearchSession型には含めない）。
-  await setDoc(doc(getDb(), SESSIONS_COLLECTION, session.id), { ...session, ownerUid: uid });
+  // 人間の発言など未検証の文字列が混じるため、書き込み直前にsanitizeDeepを必ず通す。
+  await setDoc(doc(getDb(), SESSIONS_COLLECTION, session.id), sanitizeDeep({ ...session, ownerUid: uid }));
 }
 
 export async function listResearchSessions(max = 50): Promise<ResearchSession[]> {
@@ -89,7 +91,7 @@ export async function getResearchSession(id: string): Promise<ResearchSession | 
 // 圧縮前の生ログは、画面には出さないが失わないよう常にサブコレクションへ退避して残す。
 export async function appendFullLogTurn(sessionId: string, turn: DebateTurn): Promise<void> {
   await ensureAnonymousAuth();
-  await addDoc(collection(getDb(), SESSIONS_COLLECTION, sessionId, FULL_LOG_SUBCOLLECTION), turn);
+  await addDoc(collection(getDb(), SESSIONS_COLLECTION, sessionId, FULL_LOG_SUBCOLLECTION), sanitizeDeep(turn));
 }
 
 // 新しい研究会の議題からタグで絞り込み、過去のクローズ済みセッションの「要約のみ」を取得する。

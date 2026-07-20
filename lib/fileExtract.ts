@@ -1,5 +1,6 @@
 import mammoth from 'mammoth';
 import { PDFParse } from 'pdf-parse';
+import { sanitizeText } from '@/lib/textSanitize';
 
 export const SUPPORTED_FILE_EXTENSIONS = ['.txt', '.md', '.pdf', '.docx'] as const;
 
@@ -31,16 +32,6 @@ async function extractDocxText(buffer: Buffer): Promise<string> {
   return result.value;
 }
 
-// 制御文字（改行・タブ以外）と、対になっていないサロゲート単体（不正なUTF-16）を取り除く。
-// docx/pdfの内部エンコードが壊れている場合にこうした文字が抽出結果へ紛れ込むことがあり、
-// 放置するとFirestoreへの保存時などにブラウザ側の文字列検証でエラーになりうるため、抽出直後に落としておく。
-function sanitizeExtractedText(text: string): string {
-  return text
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
-    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, '')
-    .replace(/(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '');
-}
-
 // アップロードされたファイルからプレーンテキストを抽出する。
 // 対応形式外は UnsupportedFileTypeError を投げ、呼び出し側で明示的にエラー表示させる（サイレント失敗させない）。
 export async function extractTextFromFile(buffer: Buffer, fileName: string): Promise<string> {
@@ -48,11 +39,11 @@ export async function extractTextFromFile(buffer: Buffer, fileName: string): Pro
   switch (ext) {
     case '.txt':
     case '.md':
-      return sanitizeExtractedText(buffer.toString('utf-8'));
+      return sanitizeText(buffer.toString('utf-8'));
     case '.pdf':
-      return sanitizeExtractedText(await extractPdfText(buffer));
+      return sanitizeText(await extractPdfText(buffer));
     case '.docx':
-      return sanitizeExtractedText(await extractDocxText(buffer));
+      return sanitizeText(await extractDocxText(buffer));
     default:
       throw new UnsupportedFileTypeError();
   }
