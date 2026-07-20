@@ -3,17 +3,19 @@
 @tailwind utilities;
 
 :root {
-  --bg: #f5f5f7;
-  --surface: #ffffff;
+  --bg: #eef2f7;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-solid: #ffffff;
   --text: #1d1d1f;
-  --text-soft: #6e6e73;
-  --border: rgba(0, 0, 0, 0.06);
-  --accent: #2e7d4f;
-  --accent-hover: #245f3d;
-  --accent-wash: rgba(46, 125, 79, 0.08);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 28px -18px rgba(0, 0, 0, 0.12);
-  --font-system: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
-    sans-serif;
+  --text-soft: #6e7480;
+  --border: rgba(10, 60, 120, 0.08);
+  --accent: #0071e3;
+  --accent-hover: #0059c1;
+  --accent-bright: #42a1ff;
+  --accent-wash: rgba(0, 113, 227, 0.08);
+  --shadow-card: 0 1px 2px rgba(10, 40, 90, 0.05), 0 20px 44px -26px rgba(0, 70, 150, 0.22);
+  --font-system: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Hiragino Sans',
+    'Hiragino Kaku Gothic ProN', sans-serif;
 }
 
 * {
@@ -27,12 +29,15 @@ body {
 }
 
 body {
-  background: var(--bg);
+  background: radial-gradient(1100px 560px at 50% -12%, rgba(0, 113, 227, 0.14), transparent 62%),
+    linear-gradient(180deg, #e7edf5 0%, #eef2f7 46%, #f4f7fb 100%);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-system);
   min-height: 100vh;
   padding: 40px 16px 96px;
   -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.003em;
 }
 
 .wrap {
@@ -47,9 +52,12 @@ header {
 }
 .eyebrow {
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   text-transform: uppercase;
   margin-bottom: 8px;
 }
@@ -57,7 +65,7 @@ h1 {
   font-weight: 700;
   font-size: 34px;
   margin: 0 0 10px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--text);
 }
 .sub {
@@ -78,6 +86,9 @@ h1 {
 /* card base */
 .card {
   background: var(--surface);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 20px;
   box-shadow: var(--shadow-card);
   padding: 28px;
@@ -103,7 +114,7 @@ textarea,
 input[type='text'] {
   width: 100%;
   border: 1px solid var(--border);
-  background: #fbfbfc;
+  background: rgba(247, 249, 252, 0.9);
   border-radius: 14px;
   padding: 13px 14px;
   font-family: var(--font-system);
@@ -111,12 +122,13 @@ input[type='text'] {
   color: var(--text);
   resize: vertical;
   outline: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 textarea:focus,
 input[type='text']:focus {
   border-color: var(--accent);
   background: #fff;
+  box-shadow: 0 0 0 4px var(--accent-wash);
 }
 textarea {
   min-height: 68px;
@@ -136,7 +148,7 @@ textarea {
   font-weight: 500;
   padding: 8px 14px;
   border-radius: 999px;
-  background: #f0f0f2;
+  background: rgba(10, 60, 120, 0.05);
   color: var(--text);
 }
 .badge .avatar {
@@ -166,14 +178,16 @@ button.primary {
   border: none;
   border-radius: 999px;
   cursor: pointer;
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent-bright), var(--accent) 55%, var(--accent-hover));
   color: #fff;
   font-weight: 600;
   font-size: 15.5px;
-  transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+  box-shadow: 0 8px 20px -8px rgba(0, 113, 227, 0.55);
+  transition: box-shadow 0.15s ease, transform 0.1s ease, opacity 0.15s ease, filter 0.15s ease;
 }
 button.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  filter: brightness(1.06);
+  box-shadow: 0 10px 26px -8px rgba(0, 113, 227, 0.65);
 }
 button.primary:active:not(:disabled) {
   transform: scale(0.98);
@@ -181,6 +195,7 @@ button.primary:active:not(:disabled) {
 button.primary:disabled {
   opacity: 0.45;
   cursor: default;
+  box-shadow: none;
 }
 
 button.secondary {
@@ -188,14 +203,14 @@ button.secondary {
   border: none;
   border-radius: 999px;
   cursor: pointer;
-  background: #ebebee;
+  background: rgba(10, 60, 120, 0.07);
   color: var(--text);
   font-weight: 500;
   font-size: 14px;
   transition: background 0.15s ease, opacity 0.15s ease;
 }
 button.secondary:hover:not(:disabled) {
-  background: #e0e0e4;
+  background: rgba(10, 60, 120, 0.12);
 }
 button.secondary:disabled {
   opacity: 0.45;
@@ -402,7 +417,7 @@ button.ghost:hover {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 14px 16px;
-  background: #fbfbfc;
+  background: rgba(247, 249, 252, 0.9);
 }
 .related-item .related-topic {
   font-size: 13.5px;
@@ -431,7 +446,7 @@ button.ghost:hover {
   font-weight: 500;
   padding: 8px 10px 8px 14px;
   border-radius: 999px;
-  background: #f0f0f2;
+  background: rgba(10, 60, 120, 0.05);
   color: var(--text);
   max-width: 100%;
 }
@@ -462,7 +477,7 @@ button.ghost:hover {
   transition: background 0.15s ease, color 0.15s ease;
 }
 .file-chip-remove:hover {
-  background: #e0e0e4;
+  background: rgba(10, 60, 120, 0.12);
   color: var(--text);
 }
 
@@ -479,12 +494,12 @@ button.ghost:hover {
 }
 .tag-chip.selectable {
   cursor: pointer;
-  background: #f0f0f2;
+  background: rgba(10, 60, 120, 0.05);
   color: var(--text-soft);
   transition: background 0.15s ease, color 0.15s ease;
 }
 .tag-chip.selectable.active {
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent-bright), var(--accent));
   color: #fff;
 }
 
@@ -496,14 +511,18 @@ button.ghost:hover {
   padding: 14px 16px;
   border-radius: 14px;
   background: var(--surface);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow: var(--shadow-card);
   margin-bottom: 8px;
   cursor: pointer;
   font-size: 13.5px;
-  transition: transform 0.1s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 .history-item:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(10, 40, 90, 0.06), 0 24px 48px -24px rgba(0, 113, 227, 0.32);
 }
 .history-item .history-status-dot {
   width: 8px;
@@ -544,12 +563,14 @@ button.ghost:hover {
   bottom: 26px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(29, 29, 31, 0.92);
+  background: rgba(20, 26, 38, 0.92);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
   color: #fff;
   padding: 11px 20px;
   border-radius: 999px;
   font-size: 13px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 12px 30px rgba(0, 30, 70, 0.3);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s ease;
