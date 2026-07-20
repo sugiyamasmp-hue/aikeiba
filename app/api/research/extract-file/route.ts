@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { extractTextFromFile, UnsupportedFileTypeError } from '@/lib/fileExtract';
-import { MAX_ATTACHED_DOCUMENT_CHARS } from '@/lib/types';
-
-const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15MB
+import { MAX_ATTACHED_DOCUMENT_CHARS, MAX_ATTACHED_FILE_BYTES } from '@/lib/types';
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,8 +12,12 @@ export async function POST(req: NextRequest) {
     if (file.size === 0) {
       return NextResponse.json({ error: 'ファイルが空です' }, { status: 400 });
     }
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      return NextResponse.json({ error: 'ファイルサイズが大きすぎます（15MBまで対応）' }, { status: 400 });
+    if (file.size > MAX_ATTACHED_FILE_BYTES) {
+      const limitMb = Math.floor(MAX_ATTACHED_FILE_BYTES / (1024 * 1024));
+      return NextResponse.json(
+        { error: `ファイルサイズが大きすぎます（${limitMb}MBまで対応）` },
+        { status: 413 },
+      );
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());

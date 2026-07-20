@@ -73,3 +73,8 @@ export const LONG_SESSION_BANNER_TURN_COUNT = 40;
 // 添付資料から前提知識として使う本文の上限文字数。runningSummary/relatedKnowledgeと同様、
 // 毎ターンのAPI呼び出しに乗せ続けるため、トークン節約設計を崩さないようここで上限を切る。
 export const MAX_ATTACHED_DOCUMENT_CHARS = 6000;
+
+// 添付ファイルのアップロード上限（バイト）。VercelのServerless Functionsはリクエストボディが
+// 4.5MBを超えると、アプリのコードに到達する前にプラットフォーム側が413を返す（変更不可のハード上限）。
+// multipart/form-dataのオーバーヘッド分を差し引いて余裕を持たせている。
+export const MAX_ATTACHED_FILE_BYTES = 4 * 1024 * 1024; // 4MB

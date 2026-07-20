@@ -2,9 +2,31 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { findRelatedClosedSessions } from '@/lib/firebase';
-import { RESEARCH_PARTICIPANTS, type AttachedDocument, type RelatedSummary } from '@/lib/types';
+import {
+  MAX_ATTACHED_FILE_BYTES,
+  RESEARCH_PARTICIPANTS,
+  type AttachedDocument,
+  type RelatedSummary,
+} from '@/lib/types';
 
 const ACCEPTED_FILE_EXTENSIONS = '.txt,.md,.pdf,.docx';
+const MAX_ATTACHED_FILE_MB = Math.floor(MAX_ATTACHED_FILE_BYTES / (1024 * 1024));
+
+// サーバーが必ずJSONを返すとは限らない（Vercelの413応答などはHTMLになる）。
+// content-typeを見ずに.json()すると、ブラウザによっては原因不明のエラーになるため
+// ステータスコードから具体的な理由を組み立てる。
+async function parseExtractResponse(res: Response): Promise<{ fileName: string; text: string; truncated: boolean }> {
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    if (res.status === 413) {
+      throw new Error(`ファイルサイズが大きすぎます（${MAX_ATTACHED_FILE_MB}MBまで対応）`);
+    }
+    throw new Error(`サーバーエラーが発生しました（ステータス: ${res.status}）`);
+  }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTPエラー ${res.status}`);
+  return data;
+}
 
 interface Props {
   topic: string;
@@ -31,13 +53,20 @@ export default function ResearchSetup({ topic, onTopicChange, onStart, isRunning
 
     setFileError(null);
     setAttachedDocument(null);
+
+    // サーバー（Vercel）はリクエストボディが4.5MBを超えるとアプリのコードに到達する前に
+    // 413を返してしまうため、送信前にここで弾いて明確なエラーを出す。
+    if (file.size > MAX_ATTACHED_FILE_BYTES) {
+      setFileError(`ファイルサイズが大きすぎます（${MAX_ATTACHED_FILE_MB}MBまで対応）`);
+      return;
+    }
+
     setIsExtracting(true);
     try {
       const form = new FormData();
       form.append('file', file);
       const res = await fetch('/api/research/extract-file', { method: 'POST', body: form });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTPエラー ${res.status}`);
+      const data = await parseExtractResponse(res);
       setAttachedDocument({ fileName: data.fileName, text: data.text, truncated: data.truncated });
     } catch (err) {
       setFileError(err instanceof Error ? err.message : '不明なエラー');
