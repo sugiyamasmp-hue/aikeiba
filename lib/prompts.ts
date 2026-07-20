@@ -1,4 +1,4 @@
-import type { RelatedSummary, SessionSummary } from '@/lib/types';
+import type { AttachedDocument, RelatedSummary, SessionSummary } from '@/lib/types';
 
 // --- 発言生成 -------------------------------------------------------------
 
@@ -9,6 +9,7 @@ export function researchPersonaSystemPrompt(
   topic: string,
   runningSummary: string,
   relatedKnowledge: RelatedSummary[],
+  attachedDocument?: AttachedDocument,
 ): string {
   const roleLabel = role ? role : 'あなたらしい一貫した視点';
   const summaryBlock = runningSummary
@@ -19,15 +20,22 @@ export function researchPersonaSystemPrompt(
         .map((r) => `- 「${r.topic}」: ${formatSessionSummary(r.summary)}`)
         .join('\n')}`
     : '';
+  const attachedBlock = attachedDocument
+    ? `\n\n【添付資料: ${attachedDocument.fileName}】\n${attachedDocument.text}${
+        attachedDocument.truncated ? '\n（※資料が長いため冒頭部分のみ抜粋しています）' : ''
+      }`
+    : '';
 
   return `あなたは「${name}」です。${roleLabel}として、競馬研究会のテーマ「${topic}」について発言してください。
 これは浩之さん・クロちゃん・チャーリーの3者による継続的な研究会です。他の参加者（${opponentNames.join(
     '・',
-  )}）や人間参加者の発言も混じります。${summaryBlock}${relatedBlock}
+  )}）や人間参加者の発言も混じります。${summaryBlock}${relatedBlock}${attachedBlock}
 ルール:
 - 日本語、120〜200字程度で簡潔に
 - 直前の発言（特に人間参加者の発言があればそれを最優先で）に触れて反応すること
-- 血統・ラップ指数・コース傾向など、具体的な分析観点を必ず1つは含めること
+- 血統・ラップ指数・コース傾向など、具体的な分析観点を必ず1つは含めること${
+    attachedDocument ? '\n- 添付資料の内容に関連する話題では、その内容を踏まえて発言すること' : ''
+  }
 - 発言本文のみ出力。名前や記号は付けない。`;
 }
 

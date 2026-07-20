@@ -13,6 +13,7 @@ import {
   LONG_SESSION_BANNER_TURN_COUNT,
   RESEARCH_PARTICIPANTS,
   SUMMARY_TRIGGER_TURN_COUNT,
+  type AttachedDocument,
   type DebateTurn,
   type Participant,
   type RelatedSummary,
@@ -38,6 +39,8 @@ export default function Home() {
   const [linkedPastSummaries, setLinkedPastSummaries] = useState<string[]>([]);
   // 研究会開始時に取得した過去の知見。以後のターン生成にも同じ内容を渡す（数百字程度に収まるため毎回渡しても問題ない）。
   const [relatedKnowledge, setRelatedKnowledge] = useState<RelatedSummary[]>([]);
+  // 研究会開始時に添付した資料（txt/md/pdf/docxから抽出したテキスト）。以後のターン生成にも同じ内容を渡す。
+  const [attachedDocument, setAttachedDocument] = useState<AttachedDocument | undefined>(undefined);
 
   const [showSession, setShowSession] = useState(false);
   const [thinkingSpeaker, setThinkingSpeaker] = useState<string | null>(null);
@@ -67,6 +70,8 @@ export default function Home() {
       totalTurnCount,
       runningSummary,
       linkedPastSummaries,
+      // FirestoreはフィールドにundefinedをセットできないためattachedDocumentが無い場合はキー自体を含めない
+      ...(attachedDocument ? { attachedDocument } : {}),
       status: 'active',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -74,7 +79,7 @@ export default function Home() {
     };
   }
 
-  async function startSession(relatedKnowledge: RelatedSummary[]) {
+  async function startSession(relatedKnowledge: RelatedSummary[], attachedDoc?: AttachedDocument) {
     if (!topic.trim()) {
       showToast('議題を入力してください');
       return;
@@ -94,6 +99,7 @@ export default function Home() {
     setBannerVisible(false);
     setShowSession(true);
     setRelatedKnowledge(relatedKnowledge);
+    setAttachedDocument(attachedDoc);
 
     const session: ResearchSession = {
       id,
@@ -105,6 +111,8 @@ export default function Home() {
       totalTurnCount: 0,
       runningSummary: carryOverSummary,
       linkedPastSummaries: linked,
+      // FirestoreはフィールドにundefinedをセットできないためattachedDocが無い場合はキー自体を含めない
+      ...(attachedDoc ? { attachedDocument: attachedDoc } : {}),
       status: 'active',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -135,6 +143,7 @@ export default function Home() {
           runningSummary,
           recentTranscript: transcript,
           relatedKnowledge,
+          attachedDocument,
           turnCountSinceSummary,
           totalTurnCount,
         }),
@@ -299,6 +308,7 @@ export default function Home() {
     setSessionId(null);
     setTopic('');
     setSessionSummary(null);
+    setAttachedDocument(undefined);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast('前セッションを保存しました。新しい議題を入力してください');
   }
@@ -326,6 +336,11 @@ export default function Home() {
       {showSession && (
         <div>
           <div className="section-eyebrow">議題：{topic}</div>
+          {attachedDocument && (
+            <div className="sub" style={{ margin: '-14px 0 20px' }}>
+              添付資料：{attachedDocument.fileName}
+            </div>
+          )}
 
           {bannerVisible && (
             <LongSessionBanner onAccept={acceptLongSessionSplit} onDismiss={() => setBannerVisible(false)} busy={isClosing} />
@@ -365,6 +380,7 @@ export default function Home() {
                 setCarryOverSummary('');
                 setCarryOverLinked([]);
                 setSessionSummary(null);
+                setAttachedDocument(undefined);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             >

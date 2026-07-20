@@ -72,9 +72,23 @@ npm run dev
 - **生ログの保持**：要約で圧縮された生の発言も `researchSessions/{id}/fullLog` サブコレクションに
   そのまま保持し、失われない。
 
+## 添付資料の読み込み
+
+研究会の開始時に、議題入力欄の下から資料ファイルを添付できる（任意）。
+
+- 対応形式：`.txt` / `.md`（そのままテキストとして読む）、`.pdf` / `.docx`（テキスト抽出）
+- 画像スキャンPDFのOCRは非対応。対応外の形式（.jpg / .xlsx など）を選択した場合は
+  「このファイル形式は今のところ非対応です（txt / md / pdf / docx のみ）」と明示的にエラー表示する
+- 抽出したテキストは長すぎる場合に先頭部分（`MAX_ATTACHED_DOCUMENT_CHARS` 文字、`lib/types.ts` で定義）
+  のみに切り詰めてから使用する（runningSummary/relatedKnowledge同様、毎ターンのAPI呼び出しに
+  乗せ続けるため、トークン節約設計を崩さないための上限）
+- セッションを通じて `AttachedDocument`（ファイル名・抽出テキスト）として保持し、発言生成の
+  システムプロンプトに前提資料として含める。Firestoreにもセッションの一部として保存される
+
 ## 主な構成
 
-- `app/api/research/*` — 発言生成・要約・セッション終了・関連タグ抽出のAPIルート
+- `app/api/research/*` — 発言生成・要約・セッション終了・関連タグ抽出・添付ファイル抽出のAPIルート
 - `lib/research.ts` — 要約・タグ抽出などトークン節約設計の中核ロジック（claude-sonnet-5使用）
+- `lib/fileExtract.ts` — 添付ファイル（txt/md/pdf/docx）からのテキスト抽出
 - `lib/firebase.ts` — Firestore（`researchSessions` コレクション）への保存・検索
 - `components/` — Apple風ミニマルUIのコンポーネント一式
