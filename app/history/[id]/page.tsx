@@ -49,6 +49,11 @@ export default function HistoryDetailPage() {
                 ))}
               </div>
             )}
+            {session.attachedDocument && (
+              <div className="sub" style={{ marginTop: 12 }}>
+                添付資料：{session.attachedDocument.fileName}
+              </div>
+            )}
           </div>
 
           <div className="section-eyebrow">議事</div>

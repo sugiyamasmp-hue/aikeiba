@@ -28,6 +28,12 @@ export interface RelatedSummary {
   createdAt: string;
 }
 
+export interface AttachedDocument {
+  fileName: string;
+  text: string; // 抽出済みテキスト（MAX_ATTACHED_DOCUMENT_CHARSで切り詰め済み）
+  truncated: boolean;
+}
+
 export type SessionStatus = 'active' | 'closed';
 
 export interface ResearchSession {
@@ -41,6 +47,7 @@ export interface ResearchSession {
   runningSummary: string; // 圧縮された「これまでの要点」（要約のたびに更新）
   sessionSummary?: SessionSummary; // セッション終了時の最終まとめ
   linkedPastSummaries?: string[]; // このセッション開始時に参照した過去セッションID
+  attachedDocument?: AttachedDocument; // セッション開始時に添付した資料（txt/md/pdf/docxから抽出したテキスト）
   status: SessionStatus;
   createdAt: string;
   updatedAt: string;
@@ -62,3 +69,7 @@ export const MODEL_LABELS: Record<ModelId, string> = {
 export const SUMMARY_TRIGGER_TURN_COUNT = 20;
 export const RECENT_TURNS_KEPT_AFTER_SUMMARY = 5;
 export const LONG_SESSION_BANNER_TURN_COUNT = 40;
+
+// 添付資料から前提知識として使う本文の上限文字数。runningSummary/relatedKnowledgeと同様、
+// 毎ターンのAPI呼び出しに乗せ続けるため、トークン節約設計を崩さないようここで上限を切る。
+export const MAX_ATTACHED_DOCUMENT_CHARS = 6000;

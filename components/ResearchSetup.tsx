@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { findRelatedClosedSessions } from '@/lib/firebase';
-import { RESEARCH_PARTICIPANTS, type RelatedSummary } from '@/lib/types';
+import { RESEARCH_PARTICIPANTS, type AttachedDocument, type RelatedSummary } from '@/lib/types';
+
+const ACCEPTED_FILE_EXTENSIONS = '.txt,.md,.pdf,.docx';
 
 interface Props {
   topic: string;
   onTopicChange: (topic: string) => void;
-  onStart: (relatedKnowledge: RelatedSummary[]) => void;
+  onStart: (relatedKnowledge: RelatedSummary[], attachedDocument?: AttachedDocument) => void;
   isRunning: boolean;
   startLabel: string;
 }
@@ -16,6 +18,38 @@ export default function ResearchSetup({ topic, onTopicChange, onStart, isRunning
   const [related, setRelated] = useState<RelatedSummary[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [attachedDocument, setAttachedDocument] = useState<AttachedDocument | null>(null);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // 同じファイルを選び直しても onChange が発火するようにする
+    if (!file) return;
+
+    setFileError(null);
+    setAttachedDocument(null);
+    setIsExtracting(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/api/research/extract-file', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTPエラー ${res.status}`);
+      setAttachedDocument({ fileName: data.fileName, text: data.text, truncated: data.truncated });
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : '不明なエラー');
+    } finally {
+      setIsExtracting(false);
+    }
+  }
+
+  function clearAttachedFile() {
+    setAttachedDocument(null);
+    setFileError(null);
+  }
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -84,6 +118,43 @@ export default function ResearchSetup({ topic, onTopicChange, onStart, isRunning
       )}
 
       <div className="field">
+        <label>添付資料（任意）</label>
+        <div className="sub" style={{ margin: '0 0 10px' }}>
+          txt / md / pdf / docx に対応（画像スキャンPDFのOCRは非対応です）
+        </div>
+
+        {!attachedDocument && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isExtracting}
+          >
+            {isExtracting ? '読み込み中…' : 'ファイルを選択'}
+          </button>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={ACCEPTED_FILE_EXTENSIONS}
+          onChange={handleFileSelect}
+          style={{ display: 'none' }}
+        />
+
+        {attachedDocument && (
+          <div className="file-chip">
+            <span className="file-chip-name">{attachedDocument.fileName}</span>
+            {attachedDocument.truncated && <span className="file-chip-note">（長いため冒頭のみ使用）</span>}
+            <button type="button" className="file-chip-remove" onClick={clearAttachedFile} aria-label="添付を削除">
+              ✕
+            </button>
+          </div>
+        )}
+
+        {fileError && <div className="error-box" style={{ marginTop: 12, marginBottom: 0 }}>{fileError}</div>}
+      </div>
+
+      <div className="field">
         <label>参加メンバー</label>
         <div className="members">
           {RESEARCH_PARTICIPANTS.map((p) => (
@@ -96,7 +167,11 @@ export default function ResearchSetup({ topic, onTopicChange, onStart, isRunning
         </div>
       </div>
 
-      <button className="primary" onClick={() => onStart(related)} disabled={isRunning}>
+      <button
+        className="primary"
+        onClick={() => onStart(related, attachedDocument ?? undefined)}
+        disabled={isRunning || isExtracting}
+      >
         {startLabel}
       </button>
     </div>

@@ -5,6 +5,7 @@ import { compressTranscript } from '@/lib/research';
 import {
   RECENT_TURNS_KEPT_AFTER_SUMMARY,
   SUMMARY_TRIGGER_TURN_COUNT,
+  type AttachedDocument,
   type DebateTurn,
   type Participant,
   type RelatedSummary,
@@ -17,6 +18,7 @@ interface ResearchTurnRequestBody {
   runningSummary: string;
   recentTranscript: DebateTurn[]; // 前回要約以降の生ログ（全文transcriptではない）
   relatedKnowledge?: RelatedSummary[];
+  attachedDocument?: AttachedDocument;
   turnCountSinceSummary: number;
   totalTurnCount: number;
 }
@@ -31,6 +33,7 @@ export async function POST(req: NextRequest) {
       runningSummary,
       recentTranscript,
       relatedKnowledge = [],
+      attachedDocument,
       turnCountSinceSummary,
       totalTurnCount,
     } = body;
@@ -53,6 +56,7 @@ export async function POST(req: NextRequest) {
       topic,
       runningSummary,
       relatedKnowledge,
+      attachedDocument,
     );
     const userPrompt =
       lastFive.length === 0
